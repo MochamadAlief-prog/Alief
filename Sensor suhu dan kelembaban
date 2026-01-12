@@ -1,0 +1,64 @@
+#include <Arduino.h>
+#include <U8g2lib.h>
+#include <Wire.h>
+#include <DHT.h>
+
+// Gunakan driver SH1106
+U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);
+
+#define DHTPIN 4
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  u8g2.begin();
+}
+
+void loop() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+
+  if (isnan(h) || isnan(t)) return;
+
+  u8g2.clearBuffer();					
+  u8g2.setFont(u8g2_font_ncenB08_tr);	
+  
+  // Header
+  u8g2.drawStr(0, 12, "SISTEM MONITORING");
+  u8g2.drawHLine(0, 15, 128); 
+
+  // --- Bagian Suhu dengan Derajat Manual ---
+  u8g2.setCursor(0, 35);
+  u8g2.print("Suhu : "); 
+  u8g2.print(t, 1);       
+  
+  // Ambil posisi X terakhir setelah angka suhu
+  int xPos = u8g2.getCursorX(); 
+  
+  // Gambar lingkaran kecil untuk derajat (x, y, radius)
+  // y diturunkan sedikit dari baris teks agar pas di atas
+  u8g2.drawCircle(xPos + 3, 28, 2); 
+  
+  // Tulis huruf C setelah lingkaran
+  u8g2.drawStr(xPos + 7, 35, "C");
+
+  // --- Bagian Kelembapan ---
+  u8g2.setCursor(0, 50);
+  u8g2.print("Humi : "); 
+  u8g2.print(h, 0);       
+  u8g2.print(" %");
+
+  // Status
+  u8g2.drawHLine(0, 53, 128);
+  u8g2.setCursor(0, 64);
+  if (t > 30.0) {
+    u8g2.print("Status: RUANGAN PANAS!");
+  } else {
+    u8g2.print("Status: NORMAL");
+  }
+
+  u8g2.sendBuffer();					
+  delay(2000); 
+}
